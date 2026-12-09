@@ -1,0 +1,49 @@
+name: Unzip uploaded zip
+
+on:
+  push:
+    paths:
+      - '*.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip and tidy
+        run: |
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "No zip found"; exit 0
+          fi
+          for z in "${zips[@]}"; do
+            rm -rf /tmp/x && mkdir /tmp/x
+            unzip -q "$z" -d /tmp/x
+            items=(/tmp/x/*)
+            if [ ${#items[@]} -eq 1 ] && [ -d "${items[0]}" ]; then
+              src="${items[0]}"
+            else
+              src=/tmp/x
+            fi
+            cp -a "$src"/. .
+            rm -f "$z"
+          done
+          touch .gitignore
+          for l in 'stamps/' '__pycache__/' '*.pyc'; do
+            grep -qxF "$l" .gitignore || echo "$l" >> .gitignore
+          done
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "Nothing to commit" && exit 0
+          git commit -m "Unzip uploaded files"
+          git push
