@@ -1,0 +1,4 @@
+# Last versions that still install on Python 3.8 (the last Python that runs on Windows 7)
+pypdf>=4.0,<6.0
+reportlab>=4.0,<5.0
+Pillow>=9.5,<11.0
